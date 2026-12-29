@@ -5,7 +5,7 @@
 </head>
 <body>
     <canvas id="game" width="800" height="600"></canvas>
-    <button id="fullscreen">Pełny ekran</button>
+    <button id="fullscreen">Full Screen</button>
 </body>
 <script>
 
@@ -28,35 +28,6 @@ let scale = 1;
 let offsetX = 0;
 let offsetY = 0;
 
-// function resizeCanvas() {
-//     const dpr = window.devicePixelRatio || 1;
-
-//     game_canvas.width = window.innerWidth * dpr;
-//     game_canvas.height = window.innerHeight * dpr;
-
-//     game_canvas.style.width = window.innerWidth + "px";
-//     game_canvas.style.height = window.innerHeight + "px";
-
-//     // Zachowanie proporcji
-//     const scale = Math.min(
-//         window.innerWidth / GAME_WIDTH,
-//         window.innerHeight / GAME_HEIGHT
-//     );
-
-//     // Wyśrodkowanie gry
-//     const offsetX = (window.innerWidth - GAME_WIDTH * scale) / 2;
-//     const offsetY = (window.innerHeight - GAME_HEIGHT * scale) / 2;
-
-//     ctx.setTransform(
-//         dpr * scale, 0,
-//         0, dpr * scale,
-//         dpr * offsetX, dpr * offsetY
-//     );
-// }
-// window.addEventListener("resize", resizeCanvas);
-// document.addEventListener("fullscreenchange", resizeCanvas);
-
-// resizeCanvas();
 
 function resizeCanvas() {
     const dpr = window.devicePixelRatio || 1;
@@ -92,10 +63,9 @@ resizeCanvas();
 const background = new Image();
 
 const Game_Title = new Image();
+const Game_Over_Title = new Image();
 const Game_Mode_Button = new Image();
 const Game_Mode_Button_Hover = new Image();
-
-
 
 const cinamonBunPlaceholder = new Image();
 
@@ -132,6 +102,7 @@ const cinamonBun_TASK = new Image();
 
 background.src = "Graphics/BG.png";
 Game_Title.src = 'Graphics/Title.png';
+Game_Over_Title.src = 'Graphics/Game_Over_View.png';
 Game_Mode_Button.src = 'Graphics/Game_Mode_Button.png';
 Game_Mode_Button_Hover.src = 'Graphics/Game_Mode_Button_Hovered.png';
 
@@ -199,29 +170,6 @@ let cnamon_bun_parts = {
 let mouse_X = 0;
 let mouse_Y = 0;
 
-// game_canvas.addEventListener("mousemove", function(event) {
-//     const rect = game_canvas.getBoundingClientRect();
-
-//     mouse_X = event.clientX - rect.left;
-//     mouse_Y = event.clientY - rect.top;
-// });
-// game_canvas.addEventListener("click", function(event) {
-//         dispensers.forEach(dispenser =>{
-//             dispenser.check_buttons_hover(mouse_X,mouse_Y,true);
-//         });
-//     });
-// game_canvas.addEventListener("mousemove", function(event) {
-//     const rect = game_canvas.getBoundingClientRect();
-
-//     mouse_X = (event.clientX - rect.left - offsetX) / scale;
-//     mouse_Y = (event.clientY - rect.top - offsetY) / scale;
-// });
-// game_canvas.addEventListener("click", function(event) {
-//         dispensers.forEach(dispenser =>{
-//             dispenser.check_buttons_hover(mouse_X,mouse_Y,true);
-//         });
-//     });
-
 game_canvas.addEventListener("mousemove", function(event) {
     const rect = game_canvas.getBoundingClientRect();
 
@@ -236,8 +184,16 @@ game_canvas.addEventListener("click", function(event) {
     let y = (event.clientY - rect.top - offsetY) / scale;
     if(rush_mode){
         dispensers.forEach(dispenser => {
-        dispenser.check_buttons_hover(x, y, true);
-    });
+            dispenser.check_buttons_hover(x, y, true);
+        });
+    }
+    else if(zen_mode){
+        dispensers.forEach(dispenser => {
+            dispenser.check_buttons_hover(x, y, true);
+        })
+        game_buttons.forEach(button =>{
+            button.check_hover(x,y,true);
+        })
     }
     else{
         mode_buttons.forEach(button =>{
@@ -281,6 +237,9 @@ class cinamonBun{
     }
     move(){
         this.position = this.position + 1;
+    }
+    move_back(){
+        this.position = this.position - 1;
     }
     add_fill(fill){
         this.fill = fill;
@@ -550,21 +509,99 @@ class cinamonBun_task{
 class Game_Name{
     constructor(){
         this.game_over = false;
-        // this.exist = true;
         this.x = 200;
         this.y = 100;
+        this.points = 0;
+    }
+    set_game_over(points){
+        this.game_over = true;
+        this.points = points;
     }
     draw_title(){
-        if(game_over){
-        ctx.drawImage(Game_Title,this.x, this.y);
+        if(this.game_over){
+        ctx.drawImage(Game_Over_Title,this.x, this.y);
         ctx.font = "bold 32px Arial";
         ctx.textAlign = "center";
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(this.type, this.x+100, this.y+64+this.position*100);
+        ctx.fillStyle = "#000000";
+        ctx.fillText('Your Points:\t' + this.points, this.x+200, this.y+250);
         }
         else{
             ctx.drawImage(Game_Title,this.x, this.y);
         }
+    }
+}
+class game_control_buttons{
+    constructor(position,type){
+        this.x = 200;
+        this.y = 500;
+        this.position = position;
+        this.type = type;
+        this.hovered_state = false;
+        this.height = 50;
+        this.width = 100;
+        this.exit = false;
+    }
+    select_bun(buns){
+        this.bun = buns[0];
+    }
+    do_something(){
+        if(this.type=='▮'){
+            this.exit = true;
+        }
+        if(this.type =='▶'){
+            this.bun.move();
+        }
+        if(this.type == '◀'){
+            this.bun.move_back();
+        }
+    }
+    check_hover(mouse_X,mouse_Y,state){
+        if (
+        mouse_X >= this.x+this.position*150 &&
+        mouse_X <= this.x+this.position*150 + this.width &&
+        mouse_Y >= this.y &&
+        mouse_Y <= this.y + this.height
+        ){
+            this.hovered_state = true;
+            if (this.bun.position >= 1 && this.type == '◀'){
+                if(state){
+                    this.do_something()
+                }
+            }
+            else if (this.type != '◀'){
+                if(state){
+                    this.do_something()
+                }
+            }
+        }
+        else{
+            this.hovered_state = false;
+        }
+    }
+    draw_game_button(){
+        if (this.type != '◀'){
+            if(this.hovered_state){
+                ctx.drawImage(button_hovered,this.x+this.position*150, this.y);
+            }
+            else{
+                ctx.drawImage(button_active,this.x+this.position*150, this.y);
+            }
+        }
+        else if (this.bun.position >= 1 && this.type == '◀'){
+            if(this.hovered_state){
+                ctx.drawImage(button_hovered,this.x+this.position*150, this.y);
+            }
+            else{
+                ctx.drawImage(button_active,this.x+this.position*150, this.y);
+            }
+        }
+        else{
+            ctx.drawImage(button_disabled,this.x+this.position*150, this.y)
+        }
+        ctx.font = "bold 32px Arial";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(this.type, this.x+50+this.position*150, this.y+36);
     }
 }
 class game_mod_button{
@@ -580,6 +617,9 @@ class game_mod_button{
     button_clicked(){
         if (this.type=='Rush Mode'){
             rush_mode = true;
+        }
+        if (this.type=='Zen Mode'){
+            zen_mode = true;
         }
     }
     check_hover(mouse_X,mouse_Y,state){
@@ -616,21 +656,23 @@ class game_mod_button{
 }
 
 // Game functions and loops
-let game_over = false;
 let rush_mode = false;
 let zen_mode = false;
 let restart = true;
-
 let points = new pointsVisualizer();
 let lives = 0;
-let title = new Game_Name()  
+let title = new Game_Name();
 let buns = [];
 let tasks = [];
-let timeer = new Clock(5000)
-// let spawnTimer = 0;  
-// let lastSpawn = 
-let mode_buttons = []
-let modes = ['Rush Mode', 'Zen Mode']
+let timeer = new Clock(7500);
+let mode_buttons = [];
+let modes = ['Rush Mode', 'Zen Mode'];
+let game_buttons = [];
+let game_buttons_options = ['◀','▶','▮'];
+for (let i = 0; i < 3; i++) {
+    game_buttons.push(new game_control_buttons(i,game_buttons_options[i]));
+}
+
 let lifeCups_placeholders = [];
 for (let i = 0; i < 2; i++) {
     mode_buttons.push(new game_mod_button(i,modes[i]));
@@ -664,55 +706,89 @@ function update() {
 
             restart = false;
         }
-if (Date.now() - timeer.lastSpawn >= timeer.time_stamp) {
+        if (Date.now() - timeer.lastSpawn >= timeer.time_stamp) {
 
-        timeer.check_lastSpawn()
-        for (let i = buns.length - 1; i >= 0; i--){
-            let bun = buns[i];
-            bun.move();
-        }
-        buns.push(new cinamonBun());
-        dispensers.forEach(dispenser =>{
-            dispenser.look_4_cinamon_buns(buns);
-        })
-    }
-        dispensers.forEach(dispenser =>{
-            dispenser.check_buttons_hover(mouse_X,mouse_Y,false);
-        });
-        for (let i = buns.length - 1; i >= 0; i--){
-            let bun = buns[i];
-                if (bun.position >= 5) {
-                    let checked = 0 ;
-                    tasks.forEach(task =>{
-                        // console.log('checked task' + task.position)
-                        if (
-                            task.fill == bun.fill &&
-                            task.glaze == bun.glaze &&
-                            task.sprinkles == bun.sprinkles
-                        ){
-                            // console.log('Bun was OK!')
-                            points.add_points();
-
-                            task.random_gen();
-                        }else {
-                            checked = checked + 1 
-                        }
-                        }
-                    )
-                    if (checked == 5){
-                        lives = lives - 1;
-                        lifeCups_placeholders[lives].kill()
-                    }
-                    if (lives ==0){
-                        rush_mode = false;
-                        restart = true;
-                        
-                    }
-                    bun.destroy();
-                    buns.splice(i, 1);
+                timeer.check_lastSpawn()
+                for (let i = buns.length - 1; i >= 0; i--){
+                    let bun = buns[i];
+                    bun.move();
                 }
+                buns.push(new cinamonBun());
+                dispensers.forEach(dispenser =>{
+                    dispenser.look_4_cinamon_buns(buns);
+                })
+            }
+                dispensers.forEach(dispenser =>{
+                    dispenser.check_buttons_hover(mouse_X,mouse_Y,false);
+                });
+                for (let i = buns.length - 1; i >= 0; i--){
+                    let bun = buns[i];
+                        if (bun.position >= 5) {
+                            let checked = 0 ;
+                            tasks.forEach(task =>{
+                                // console.log('checked task' + task.position)
+                                if (
+                                    task.fill == bun.fill &&
+                                    task.glaze == bun.glaze &&
+                                    task.sprinkles == bun.sprinkles
+                                ){
+                                    // console.log('Bun was OK!')
+                                    points.add_points();
+
+                                    task.random_gen();
+                                }else {
+                                    checked = checked + 1 
+                                }
+                                }
+                            )
+                            if (checked == 5){
+                                lives = lives - 1;
+                                lifeCups_placeholders[lives].kill()
+                            }
+                            if (lives ==0){
+                                rush_mode = false;
+                                title.set_game_over(points.points);
+                                restart = true;
+                            }
+                            bun.destroy();
+                            buns.splice(i, 1);
+                        }
+        }
+        buns = buns.filter(bun => bun.alive);
+
     }
-    buns = buns.filter(bun => bun.alive);
+    else if(zen_mode){
+        if (restart){
+            buns = [];
+            buns.push(new cinamonBun());
+            restart = false;
+        }
+        game_buttons.forEach(button =>{
+            button.select_bun(buns);
+        })
+
+        buns.forEach(bun => {
+                    if (bun.position >= 5 ) {
+                        restart = true;
+                    }
+        })
+        buns = buns.filter(bun => bun.alive);
+        dispensers.forEach(dispenser =>{
+                    dispenser.look_4_cinamon_buns(buns);
+        })
+        dispensers.forEach(dispenser =>{
+                    dispenser.check_buttons_hover(mouse_X,mouse_Y,false);
+        });
+        game_buttons.forEach(button =>{
+            button.check_hover(mouse_X,mouse_Y,false);
+        })
+        if (game_buttons[2].exit){
+            restart = true;
+            zen_mode = false;
+            game_buttons[2].exit = false;
+            title.set_game_over('❤️');
+
+        }
 
     }
     else{
@@ -744,7 +820,16 @@ function draw() {
     points.draw_points();
     }
     else if (zen_mode){
-        console.log('Zen Mode');
+    buns.forEach(bun => {
+        bun.draw_ciamonBun();
+    });
+    dispensers.forEach(dispenser =>{
+        dispenser.draw_dispenser();
+    })
+    game_buttons.forEach(button => {
+        button.draw_game_button();
+    })
+
     }
     else{
         title.draw_title()
