@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+</head>
+<body>
+    <canvas id="game" width="800" height="600"></canvas>
+    <button id="fullscreen">Full Screen</button>
+</body>
+<script>
+
+// Canvas Configurations
+const game_canvas = document.getElementById("game");
+const ctx = game_canvas.getContext("2d");
+
+// Full Screen operation
+document.getElementById("fullscreen").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+        game_canvas.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
+});
+const GAME_WIDTH = 800;
+const GAME_HEIGHT = 600;
+
+let scale = 1;
+let offsetX = 0;
+let offsetY = 0;
+
+
+function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+
+    game_canvas.width = window.innerWidth * dpr;
+    game_canvas.height = window.innerHeight * dpr;
+
+    game_canvas.style.width = window.innerWidth + "px";
+    game_canvas.style.height = window.innerHeight + "px";
+
+    scale = Math.min(
+        window.innerWidth / GAME_WIDTH,
+        window.innerHeight / GAME_HEIGHT
+    );
+
+    offsetX = (window.innerWidth - GAME_WIDTH * scale) / 2;
+    offsetY = (window.innerHeight - GAME_HEIGHT * scale) / 2;
+
+    ctx.setTransform(
+        dpr * scale, 0,
+        0, dpr * scale,
+        dpr * offsetX, dpr * offsetY
+    );
+}
+
+window.addEventListener("resize", resizeCanvas);
+document.addEventListener("fullscreenchange", resizeCanvas);
+
+resizeCanvas();
+
+
+// Images objects
+const background = new Image();
+
+const Game_Title = new Image();
+const Game_Over_Title = new Image();
+const Game_Mode_Button = new Image();
+const Game_Mode_Button_Hover = new Image();
+
+const cinamonBunPlaceholder = new Image();
+
+const cinamonBun_Cinamon_Fill = new Image();
+const cinamonBun_Pistacchio_Fill = new Image();
+const cinamonBun_Raspberry_Fill = new Image();
+
+const cinamonBun_Frosting_glaze = new Image();
+const cinamonBun_Pistacchio_glaze = new Image();
+const cinamonBun_Biscoff_glaze = new Image();
+
+const cinamonBun_Cinamon_sprinkles = new Image();
+const cinamonBun_Mms_sprinkles = new Image();
+const cinamonBun_Biscoff_sprinkles = new Image();
+
+const cinamonBunDispenser = new Image();
+const button_active = new Image();
+const button_disabled = new Image();
+const button_hovered = new Image();
+
+const lifeCups = [  new Image(),
+                    new Image(),
+                    new Image(),
+                    new Image(),
+                    new Image(),]
+const No_lifeCups = new Image();
+
+const Points_Visulaizer = new Image();
+
+const cinamonBun_TASK = new Image();
+
+
+// Images Sources
+
+background.src = "Graphics/BG.png";
+Game_Title.src = 'Graphics/Title.png';
+Game_Over_Title.src = 'Graphics/Game_Over_View.png';
+Game_Mode_Button.src = 'Graphics/Game_Mode_Button.png';
+Game_Mode_Button_Hover.src = 'Graphics/Game_Mode_Button_Hovered.png';
+
+cinamonBunPlaceholder.src = 'Graphics/CinamonBun_PlacHilder.png';
+
+cinamonBun_Cinamon_Fill.src = 'Graphics/CinamonBun_Cinamon.png';
+cinamonBun_Pistacchio_Fill.src = 'Graphics/CinamonBun_Pistacchio.png';
+cinamonBun_Raspberry_Fill.src = 'Graphics/CinamonBun_Raspberry.png';
+
+cinamonBun_Frosting_glaze.src = 'Graphics/CinamonBun_frosting_glaze.png';
+cinamonBun_Pistacchio_glaze.src = 'Graphics/CinamonBun_pistacchio_glaze.png';
+cinamonBun_Biscoff_glaze.src = 'Graphics/CinamonBun_biscoff_glaze.png';
+
+cinamonBun_Cinamon_sprinkles.src = 'Graphics/CinamonBun_cinamon_sprinkles.png';
+cinamonBun_Mms_sprinkles.src = 'Graphics/CinamonBun_ms_sprinkles.png';
+cinamonBun_Biscoff_sprinkles.src = 'Graphics/CinamonBun_biscoff_sprinkles.png';
+
+cinamonBunDispenser.src = 'Graphics/CinamonBun_dispencer.png';
+button_active.src = 'Graphics/button_available.png';
+button_disabled.src = 'Graphics/button_diabled.png';
+button_hovered.src = 'Graphics/button_hover.png';
+
+Points_Visulaizer.src = 'Graphics/PointsTable.png'
+
+cups_sources = [
+    'Graphics/Life_1.png',
+    'Graphics/Life_2.png',
+    'Graphics/Life_3.png',
+    'Graphics/Life_4.png',
+    'Graphics/Life_5.png',
+]
+
+for (let i = 0; i < cups_sources.length; i++ ){
+    lifeCups[i].src = cups_sources[i];
+}
+
+
+No_lifeCups.src = 'Graphics/No_Life.png'
+
+cinamonBun_TASK.src = 'Graphics/CinamonBun_Task.png';
+
+
+let cnamon_bun_parts = {
+    'fill': {
+        'cinamon':cinamonBun_Cinamon_Fill,
+        'psitacchio':cinamonBun_Pistacchio_Fill,
+        'raspberry':cinamonBun_Raspberry_Fill,
+    },
+    'glaze':{
+        'frosting':cinamonBun_Frosting_glaze,
+        'psitacchio':cinamonBun_Pistacchio_glaze,
+        'biscoff':cinamonBun_Biscoff_glaze,        
+    },
+    'sprinkles':{
+        'cinamon':cinamonBun_Cinamon_sprinkles,
+        'm&ms':cinamonBun_Mms_sprinkles,
+        'biscoff':cinamonBun_Biscoff_sprinkles,
+    }
+}
+
+
+
+// Event Listreners
+// mouse 
+let mouse_X = 0;
+let mouse_Y = 0;
+
+game_canvas.addEventListener("mousemove", function(event) {
+    const rect = game_canvas.getBoundingClientRect();
+
+    mouse_X = (event.clientX - rect.left - offsetX) / scale;
+    mouse_Y = (event.clientY - rect.top - offsetY) / scale;
+});
+
+game_canvas.addEventListener("click", function(event) {
+    const rect = game_canvas.getBoundingClientRect();
+
+    let x = (event.clientX - rect.left - offsetX) / scale;
+    let y = (event.clientY - rect.top - offsetY) / scale;
+    if(rush_mode){
+        dispensers.forEach(dispenser => {
+            dispenser.check_buttons_hover(x, y, true);
+        });
+    }
+    else if(zen_mode){
+        dispensers.forEach(dispenser => {
+            dispenser.check_buttons_hover(x, y, true);
+        })
+        game_buttons.forEach(button =>{
+            button.check_hover(x,y,true);
+        })
+    }
+    else{
+        mode_buttons.forEach(button =>{
+            button.check_hover(x,y,true);
+        })
+    
+}});
+
+// Classes
+class cinamonBun{
+    constructor(){
+        this.x = 100;
+        this.y = 325;
+        this.position = 0;
+        this.fill = null;
+        this.glaze = null;
+        this.sprinkles = null;
+        this.alive = true;
+    }
+    draw_ciamonBun(){
+        ctx.drawImage(cinamonBunPlaceholder,this.x+this.position*100, this.y);
+        if (this.fill){
+            ctx.drawImage(cnamon_bun_parts['fill'][this.fill],this.x+this.position*100, this.y);
+        }
+        if (this.glaze){
+            ctx.drawImage(cnamon_bun_parts['glaze'][this.glaze],this.x+this.position*100, this.y);
+        }
+        if (this.sprinkles){
+            ctx.drawImage(cnamon_bun_parts['sprinkles'][this.sprinkles],this.x+this.position*100, this.y);
+        }
+    }
+
+    destroy(){
+        // console.log("Cinnamon bun destroyed!");
+        this.x = null;
+        this.y = null;
+        this.fill = null;
+        this.glaze = null;
+        this.sprinkles = null;
+        this.alive = false;
+    }
+    move(){
+        this.position = this.position + 1;
+    }
+    move_back(){
+        this.position = this.position - 1;
+    }
+    add_fill(fill){
+        this.fill = fill;
+    }
+    add_glaze(glaze){
+        this.glaze = glaze;
+    }
+    add_sprinkles(sprinkles){
+        this.sprinkles = sprinkles;
+    }
+}
+
+class Clock{
+    constructor(time_stamp){
+        this.x = 100;
+        this.y = 560;
+        this.width = 600;
+        this.time_stamp = time_stamp;
+        this.lastSpawn = Date.now();
+    }
+    check_lastSpawn(){
+        this.lastSpawn = Date.now();
+    }
+    draw_clock(){
+        // rest_time = Math.floor(this.width* (lastSpawn- Date.now()/ time_stamp))
+        let elapsed = Date.now() - this.lastSpawn;
+        
+        let rest_time = Math.max(0, 
+            this.width * (1 - elapsed / this.time_stamp)
+        );
+        ctx.beginPath();
+        ctx.strokeStyle  = '#bb80ff';
+        ctx.moveTo(this.x, this.y); 
+        ctx.lineTo(this.x + this.width, this.y); 
+        ctx.lineWidth = 10;
+        ctx.stroke(); 
+        ctx.beginPath();
+        ctx.strokeStyle = '#f59cff';
+        ctx.moveTo(this.x, this.y); 
+        ctx.lineTo(this.x + rest_time, this.y); 
+        ctx.lineWidth = 5;
+        ctx.stroke(); 
+    }
+}
+
+class Button{
+    constructor(button_type,dispenser_type,dispenser_x,y){
+        this.button_type = button_type;
+        this.dispenser_type = dispenser_type;
+        this.x = dispenser_x;
+        this.y = y;
+        this.width = 100;
+        this.height = 50;
+        this.active_state = false;
+        this.hovered_state = false;
+    }
+    activate_button(bun){
+        this.active_state = true;
+        this.bun = bun
+    }
+    disable_button(){
+        this.active_state = false;
+    }
+    check_hover(mouse_X,mouse_Y,state){
+        if (
+        mouse_X >= this.x &&
+        mouse_X <= this.x + this.width &&
+        mouse_Y >= this.y &&
+        mouse_Y <= this.y + this.height
+        ){
+            this.hovered_state = true;
+            this.draw_button();
+            if (state){
+                if(this.active_state){
+                    // console.log(this.button_type + ' ' + this.dispenser_type)
+                    if (this.dispenser_type == 'fill'){
+                            this.bun.add_fill(this.button_type);
+                    } 
+                    if (this.dispenser_type == 'glaze'){
+                        if(this.bun.fill){
+                            if (this.button_type != this.bun.glaze){
+                                this.bun.add_glaze(this.button_type);
+                            }
+                            else{
+                                this.bun.add_glaze(null);
+                            }
+                        }   
+                    } 
+                    if (this.dispenser_type == 'sprinkles'){
+                        if(this.bun.fill){
+                            if (this.button_type != this.bun.sprinkles){
+                                this.bun.add_sprinkles(this.button_type);
+                            }
+                            else{
+                                this.bun.add_sprinkles(null);
+                            }
+                        }
+                    } 
+                }
+            }
+        }
+        else{
+            this.hovered_state = false;
+        }
+    }
+    draw_button(){
+        if(this.active_state){
+            if(this.hovered_state){
+                ctx.drawImage(button_hovered,this.x, this.y);
+            }
+            else{
+                ctx.drawImage(button_active,this.x, this.y);
+            }
+        }
+        else{
+            ctx.drawImage(button_disabled,this.x, this.y);
+        }
+        if (this.dispenser_type == 'fill'){
+            ctx.drawImage(cnamon_bun_parts['fill'][this.button_type],this.x, this.y-35);
+        }
+        if (this.dispenser_type == 'glaze'){
+            ctx.drawImage(cnamon_bun_parts['glaze'][this.button_type],this.x, this.y-35);
+        }
+        if (this.dispenser_type == 'sprinkles'){
+            ctx.drawImage(cnamon_bun_parts['sprinkles'][this.button_type],this.x, this.y-35);
+        }
+
+
+    }
+
+}
+class pointsVisualizer{
+    constructor(){
+        this.points = 0;
+        this.x = 20;
+        this.y = 135;
+    }
+    add_points(){
+        this.points = this.points + 20;
+    }
+    draw_points(){
+        ctx.drawImage(Points_Visulaizer,this.x, this.y);
+        ctx.font = "bold 32px Arial";
+        ctx.textAlign = "right";
+        // ctx.direction = "ltr";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(this.points, this.x+140, this.y+36);
+    }
+}
+class bunDispenser{
+    constructor(dispenser_type,position, fitrst_button_type, second_buttom_type, third_button_type){
+        this.x = 100;
+        this.y = 0;
+        this.position = position;
+        this.first_button = new Button(fitrst_button_type, dispenser_type, this.x+this.position*100,this.y + 25);
+        this.second_button = new Button(second_buttom_type, dispenser_type, this.x+this.position*100,this.y + 75);
+        this.third_button = new Button(third_button_type, dispenser_type, this.x+this.position*100,this.y + 125);
+        this.bun = null;
+    }
+    draw_buttons(){
+        this.first_button.draw_button();
+        this.second_button.draw_button();
+        this.third_button.draw_button();
+
+    }
+    draw_dispenser(){
+        ctx.drawImage(cinamonBunDispenser,this.x+this.position*100, this.y);
+        this.draw_buttons();
+    }
+    disable_buttons(){
+        this.first_button.disable_button();
+        this.second_button.disable_button();
+        this.third_button.disable_button();
+    }
+    activate_buttons(bun){
+        this.first_button.activate_button(bun);
+        this.second_button.activate_button(bun);
+        this.third_button.activate_button(bun);
+    }
+    check_buttons_hover(mouse_X,mouse_Y,is_clicked){
+        this.first_button.check_hover(mouse_X,mouse_Y,is_clicked);
+        this.second_button.check_hover(mouse_X,mouse_Y,is_clicked);
+        this.third_button.check_hover(mouse_X,mouse_Y,is_clicked);
+    }
+    look_4_cinamon_buns(cinamon_buns){
+        let found_index = cinamon_buns.findIndex(
+            bun => bun.position === this.position
+        );
+
+        if (found_index !== -1){
+            this.bun = cinamon_buns[found_index];
+            this.activate_buttons(this.bun);
+        }
+        else{
+            this.bun = null;
+            this.disable_buttons();
+        }
+    }
+}
+
+class Life_Cup{
+    draw_cup(){
+        if(this.state){
+            ctx.drawImage(lifeCups[this.position],this.x+this.position*25, this.y,50,50);
+
+        }
+        else{
+            ctx.drawImage(No_lifeCups,this.x+this.position*25, this.y,50,50);
+        }
+    }
+    constructor(position){
+        this.position = position;
+        this.state = true;
+        this.x = 650;
+        this.y = 150;
+    }
+    kill(){
+        this.state = false;
+    }
+}
+
+
+class cinamonBun_task{
+    draw_task(){
+        ctx.drawImage(cinamonBun_TASK,this.x, this.y);
+        ctx.drawImage(cnamon_bun_parts['fill'][this.fill],this.x, this.y);
+        if (this.glaze){
+            ctx.drawImage(cnamon_bun_parts['glaze'][this.glaze],this.x, this.y);
+        }
+        if (this.sprinkles){
+            ctx.drawImage(cnamon_bun_parts['sprinkles'][this.sprinkles],this.x, this.y);
+        }
+
+    }
+    random_gen(){
+        let fills = ['cinamon','psitacchio','raspberry'];
+        let glazes = ['frosting','psitacchio','biscoff', null];
+        let sprinkles = ['cinamon','m&ms','biscoff', null];
+
+        this.fill = fills[Math.floor(Math.random() * fills.length)];
+        this.glaze = glazes[Math.floor(Math.random() * glazes.length)];
+        this.sprinkles = sprinkles[Math.floor(Math.random() * sprinkles.length)];
+        let isDuplicate = true;
+
+        while (isDuplicate) {
+
+            this.fill = fills[Math.floor(Math.random() * fills.length)];
+            this.glaze = glazes[Math.floor(Math.random() * glazes.length)];
+            this.sprinkles = sprinkles[Math.floor(Math.random() * sprinkles.length)];
+
+            isDuplicate = tasks.some(task =>
+                task !== this &&
+                task.fill === this.fill &&
+                task.glaze === this.glaze &&
+                task.sprinkles === this.sprinkles
+            );
+
+        }
+    }
+    constructor(position){
+        this.x = 100+position*100;
+        this.y = 450;
+        this.position = position;
+        this.random_gen()
+    }
+}
+class Game_Name{
+    constructor(){
+        this.game_over = false;
+        this.x = 200;
+        this.y = 100;
+        this.points = 0;
+    }
+    set_game_over(points){
+        this.game_over = true;
+        this.points = points;
+    }
+    draw_title(){
+        if(this.game_over){
+        ctx.drawImage(Game_Over_Title,this.x, this.y);
+        ctx.font = "bold 32px Arial";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#000000";
+        ctx.fillText('Your Points:\t' + this.points, this.x+200, this.y+250);
+        }
+        else{
+            ctx.drawImage(Game_Title,this.x, this.y);
+        }
+    }
+}
+class game_control_buttons{
+    constructor(position,type){
+        this.x = 200;
+        this.y = 500;
+        this.position = position;
+        this.type = type;
+        this.hovered_state = false;
+        this.height = 50;
+        this.width = 100;
+        this.exit = false;
+    }
+    select_bun(buns){
+        this.bun = buns[0];
+    }
+    do_something(){
+        if(this.type=='▮'){
+            this.exit = true;
+        }
+        if(this.type =='▶'){
+            this.bun.move();
+        }
+        if(this.type == '◀'){
+            this.bun.move_back();
+        }
+    }
+    check_hover(mouse_X,mouse_Y,state){
+        if (
+        mouse_X >= this.x+this.position*150 &&
+        mouse_X <= this.x+this.position*150 + this.width &&
+        mouse_Y >= this.y &&
+        mouse_Y <= this.y + this.height
+        ){
+            this.hovered_state = true;
+            if (this.bun.position >= 1 && this.type == '◀'){
+                if(state){
+                    this.do_something()
+                }
+            }
+            else if (this.type != '◀'){
+                if(state){
+                    this.do_something()
+                }
+            }
+        }
+        else{
+            this.hovered_state = false;
+        }
+    }
+    draw_game_button(){
+        if (this.type != '◀'){
+            if(this.hovered_state){
+                ctx.drawImage(button_hovered,this.x+this.position*150, this.y);
+            }
+            else{
+                ctx.drawImage(button_active,this.x+this.position*150, this.y);
+            }
+        }
+        else if (this.bun.position >= 1 && this.type == '◀'){
+            if(this.hovered_state){
+                ctx.drawImage(button_hovered,this.x+this.position*150, this.y);
+            }
+            else{
+                ctx.drawImage(button_active,this.x+this.position*150, this.y);
+            }
+        }
+        else{
+            ctx.drawImage(button_disabled,this.x+this.position*150, this.y)
+        }
+        ctx.font = "bold 32px Arial";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(this.type, this.x+50+this.position*150, this.y+36);
+    }
+}
+class game_mod_button{
+    constructor(position,type){
+        this.position = position;
+        this.type = type;
+        this.hover_state = false;
+        this.x = 300;
+        this.y = 400;
+        this.width = 200;
+        this.height = 100;
+    }
+    button_clicked(){
+        if (this.type=='Rush Mode'){
+            rush_mode = true;
+        }
+        if (this.type=='Zen Mode'){
+            zen_mode = true;
+        }
+    }
+    check_hover(mouse_X,mouse_Y,state){
+        if (
+        mouse_X >= this.x &&
+        mouse_X <= this.x + this.width &&
+        mouse_Y >= this.y+this.position*100 &&
+        mouse_Y <= this.y+this.position*100 + this.height
+        ){
+            this.hover_state = true;
+            if(state){
+                this.button_clicked()
+            }
+            
+        }
+        else{
+            this.hover_state = false;
+        }
+    }
+    draw_button(){
+        if (this.hover_state){
+            ctx.drawImage(Game_Mode_Button_Hover,this.x, this.y+this.position*100,this.width,this.height);
+        }else{
+            ctx.drawImage(Game_Mode_Button,this.x, this.y+this.position*100,this.width,this.height);
+        }
+
+        
+        ctx.font = "bold 32px Arial";
+        ctx.textAlign = "center";
+        // ctx.direction = "ltr";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(this.type, this.x+100, this.y+64+this.position*100);
+    }
+}
+
+// Game functions and loops
+let rush_mode = false;
+let zen_mode = false;
+let restart = true;
+let points = new pointsVisualizer();
+let lives = 0;
+let title = new Game_Name();
+let buns = [];
+let tasks = [];
+let timeer = new Clock(7500);
+let mode_buttons = [];
+let modes = ['Rush Mode', 'Zen Mode'];
+let game_buttons = [];
+let game_buttons_options = ['◀','▶','▮'];
+for (let i = 0; i < 3; i++) {
+    game_buttons.push(new game_control_buttons(i,game_buttons_options[i]));
+}
+
+let lifeCups_placeholders = [];
+for (let i = 0; i < 2; i++) {
+    mode_buttons.push(new game_mod_button(i,modes[i]));
+}
+let dispensers = [
+    new bunDispenser('fill',1,'cinamon','psitacchio','raspberry'),
+    new bunDispenser('glaze',2,'frosting','psitacchio','biscoff'),
+    new bunDispenser('sprinkles',3,'cinamon','m&ms','biscoff')
+];
+function update() {
+    if(rush_mode){
+        if (restart){
+            buns = [];
+            tasks = [];
+            lifeCups_placeholders = [];
+
+            lives = 5;
+            points.points = 0;
+
+            timeer.check_lastSpawn();
+
+            buns.push(new cinamonBun());
+
+            for (let i = 0; i < 5; i++) {
+                tasks.push(new cinamonBun_task(i));
+            }
+
+            for (let i = 0; i < 5; i++) {
+                lifeCups_placeholders.push(new Life_Cup(i));
+            }
+
+            restart = false;
+        }
+        if (Date.now() - timeer.lastSpawn >= timeer.time_stamp) {
+
+                timeer.check_lastSpawn()
+                for (let i = buns.length - 1; i >= 0; i--){
+                    let bun = buns[i];
+                    bun.move();
+                }
+                buns.push(new cinamonBun());
+                dispensers.forEach(dispenser =>{
+                    dispenser.look_4_cinamon_buns(buns);
+                })
+            }
+                dispensers.forEach(dispenser =>{
+                    dispenser.check_buttons_hover(mouse_X,mouse_Y,false);
+                });
+                for (let i = buns.length - 1; i >= 0; i--){
+                    let bun = buns[i];
+                        if (bun.position >= 5) {
+                            let checked = 0 ;
+                            tasks.forEach(task =>{
+                                // console.log('checked task' + task.position)
+                                if (
+                                    task.fill == bun.fill &&
+                                    task.glaze == bun.glaze &&
+                                    task.sprinkles == bun.sprinkles
+                                ){
+                                    // console.log('Bun was OK!')
+                                    points.add_points();
+
+                                    task.random_gen();
+                                }else {
+                                    checked = checked + 1 
+                                }
+                                }
+                            )
+                            if (checked == 5){
+                                lives = lives - 1;
+                                lifeCups_placeholders[lives].kill()
+                            }
+                            if (lives ==0){
+                                rush_mode = false;
+                                title.set_game_over(points.points);
+                                restart = true;
+                            }
+                            bun.destroy();
+                            buns.splice(i, 1);
+                        }
+        }
+        buns = buns.filter(bun => bun.alive);
+
+    }
+    else if(zen_mode){
+        if (restart){
+            buns = [];
+            buns.push(new cinamonBun());
+            restart = false;
+        }
+        game_buttons.forEach(button =>{
+            button.select_bun(buns);
+        })
+
+        buns.forEach(bun => {
+                    if (bun.position >= 5 ) {
+                        restart = true;
+                    }
+        })
+        buns = buns.filter(bun => bun.alive);
+        dispensers.forEach(dispenser =>{
+                    dispenser.look_4_cinamon_buns(buns);
+        })
+        dispensers.forEach(dispenser =>{
+                    dispenser.check_buttons_hover(mouse_X,mouse_Y,false);
+        });
+        game_buttons.forEach(button =>{
+            button.check_hover(mouse_X,mouse_Y,false);
+        })
+        if (game_buttons[2].exit){
+            restart = true;
+            zen_mode = false;
+            game_buttons[2].exit = false;
+            title.set_game_over('❤️');
+
+        }
+
+    }
+    else{
+        mode_buttons.forEach(button =>{
+            button.check_hover(mouse_X,mouse_Y,false);
+        })
+    }
+    
+    
+}
+
+function draw() {
+    ctx.clearRect(0, 0, game_canvas.width, game_canvas.height);
+    ctx.drawImage(background,0,0);
+    if(rush_mode){
+    buns.forEach(bun => {
+        bun.draw_ciamonBun();
+    });
+    dispensers.forEach(dispenser =>{
+        dispenser.draw_dispenser();
+    })
+    tasks.forEach(task =>{
+        task.draw_task();
+    })
+    lifeCups_placeholders.forEach(cup =>{
+        cup.draw_cup();
+    })
+    timeer.draw_clock();
+    points.draw_points();
+    }
+    else if (zen_mode){
+    buns.forEach(bun => {
+        bun.draw_ciamonBun();
+    });
+    dispensers.forEach(dispenser =>{
+        dispenser.draw_dispenser();
+    })
+    game_buttons.forEach(button => {
+        button.draw_game_button();
+    })
+
+    }
+    else{
+        title.draw_title()
+        mode_buttons.forEach( button =>{
+            button.draw_button();
+        })
+    }
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</html>
